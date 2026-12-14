@@ -11,7 +11,9 @@ pub struct ServerConfig {
 impl Default for ServerConfig {
     fn default() -> Self {
         Self {
-            host: IpAddr::from([127, 0, 0, 1]),
+            // Listen on every interface. `--host 127.0.0.1` or
+            // VUCKUP_SERVER_HOST keeps it on loopback when that is wanted.
+            host: IpAddr::from([0, 0, 0, 0]),
             port: 8080,
         }
     }
@@ -39,5 +41,12 @@ mod tests {
         };
         assert_eq!(server.address(), "127.0.0.1:9000");
         assert!(server.is_loopback());
+    }
+
+    #[test]
+    fn default_binds_every_interface_on_8080() {
+        let server = ServerConfig::default();
+        assert_eq!(server.address(), "0.0.0.0:8080");
+        assert!(!server.is_loopback());
     }
 }

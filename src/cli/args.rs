@@ -54,7 +54,7 @@ pub enum Command {
 
 #[derive(Debug, Args)]
 pub struct ServeArgs {
-    /// Bind address (default 127.0.0.1).
+    /// Bind address (default 0.0.0.0, every interface).
     #[arg(long)]
     pub host: Option<IpAddr>,
     /// HTTP port (default 8080).

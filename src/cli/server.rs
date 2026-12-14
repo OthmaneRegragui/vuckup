@@ -35,8 +35,8 @@ pub(super) async fn init() -> AppResult<()> {
         println!();
         println!(
             "Neither VUCKUP_API_TOKEN nor VUCKUP_ADMIN_PASSWORD is set. The API and UI will be \
-             unauthenticated; keep the server bound to 127.0.0.1 or configure access before \
-             exposing it."
+             unauthenticated. The server listens on every interface by default, so set one of \
+             them, or start it with --host 127.0.0.1 to keep it local."
         );
     }
     Ok(())
@@ -55,8 +55,9 @@ pub(super) async fn serve(args: ServeArgs) -> AppResult<()> {
         && !settings.server.is_loopback()
     {
         tracing::warn!(
-            "neither VUCKUP_API_TOKEN nor VUCKUP_ADMIN_PASSWORD is set while binding to a \
-             non-loopback address; the API and UI will be unauthenticated"
+            "serving {} without authentication; set VUCKUP_API_TOKEN or \
+             VUCKUP_ADMIN_PASSWORD, or pass --host 127.0.0.1 to keep it local",
+            settings.server.address()
         );
     }
     let state = AppState::new(settings.clone()).await?;

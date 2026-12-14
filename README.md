@@ -328,11 +328,13 @@ A failed upload does **not** fail the backup — the local version stays `comple
 ## HTTP API and web UI
 
 ```bash
-./vuckup serve --host 127.0.0.1 --port 8080
+./vuckup serve                    # every interface, port 8080
+./vuckup serve --port 9000        # every interface, port 9000
+./vuckup serve --host 127.0.0.1   # this host only
 # UI: http://127.0.0.1:8080/
 ```
 
-If `VUCKUP_ADMIN_PASSWORD` is set, the browser UI requires a sign-in at `/login`; the resulting session is an HttpOnly cookie valid for seven days (sessions live in memory, so restarting the server signs everyone out). `VUCKUP_API_TOKEN` and the password can be used together: API clients send `Authorization: Bearer <token>`, while browsers use either the password login or the API token from the login page. Without either setting the API and UI are unauthenticated, so keep it bound to loopback or put it behind a reverse proxy.
+If `VUCKUP_ADMIN_PASSWORD` is set, the browser UI requires a sign-in at `/login`; the resulting session is an HttpOnly cookie valid for seven days (sessions live in memory, so restarting the server signs everyone out). `VUCKUP_API_TOKEN` and the password can be used together: API clients send `Authorization: Bearer <token>`, while browsers use either the password login or the API token from the login page. The server listens on every interface by default, so set one of them; without either, the API and UI are unauthenticated — pass `--host 127.0.0.1` or put it behind a reverse proxy.
 
 The web UI is a set of HTML pages that load their data from the API. Shared chrome lives in `src/static/widgets/` — `head.html` (title/CSS/favicon), `sidebar.html` (brand and navigation), `account.html` (sign-out control in the top bar) and `footer.html` (toasts/script) — and is expanded server-side from `<!-- widget:head -->`, `<!-- widget:sidebar -->`, `<!-- widget:account -->` and `<!-- widget:footer -->` slots, so each page file only contains its own content.
 
@@ -431,7 +433,7 @@ Runtime configuration is environment-driven (there is no config file); values ar
 | `VUCKUP_DATA_DIR` | `./data` | Metadata, secrets, and default backup root |
 | `VUCKUP_BACKUP_ROOT` | `<data_dir>/backups` | Root for version directories |
 | `VUCKUP_DATABASE_PATH` | `<data_dir>/vuckup.db` | Metadata SQLite file |
-| `VUCKUP_SERVER_HOST` | `127.0.0.1` | `serve` bind address |
+| `VUCKUP_SERVER_HOST` | `0.0.0.0` | `serve` bind address (every interface) |
 | `VUCKUP_SERVER_PORT` | `8080` | `serve` port |
 | `VUCKUP_API_TOKEN` | unset | Bearer token for `/api/*` |
 | `VUCKUP_ADMIN_PASSWORD` | unset | Password for the `/login` page (minimum 8 characters) |
@@ -452,6 +454,7 @@ Runtime configuration is environment-driven (there is no config file); values ar
 
 ## Security notes
 
+- `vuckup serve` binds every interface (`0.0.0.0`) by default. Set `VUCKUP_ADMIN_PASSWORD` or `VUCKUP_API_TOKEN`, or pass `--host 127.0.0.1` to keep it local.
 - Passwords are passed to native tools through the environment, not argv, so they are not visible in `ps` output.
 - The API never returns stored passwords or bot keys — only `has_password` / `has_bot_key` flags.
 - Keystone bot keys need only bucket/file/folder permissions; do not reuse a personal API key.
