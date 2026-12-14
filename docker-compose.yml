@@ -1,0 +1,41 @@
+name: vuckup
+
+services:
+  vuckup:
+    build: .
+    image: vuckup:latest
+    restart: unless-stopped
+    init: true
+    # Give an in-flight backup time to finish when the container is stopped.
+    stop_grace_period: 1m
+    security_opt:
+      - no-new-privileges:true
+    # Lets a database or Keystone instance running on the host be reached as
+    # host.docker.internal:3306 / :3000 from inside the container. Without it,
+    # a "localhost" source points at vuckup itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Keep the API on the host loopback. Set VUCKUP_SERVER_PORT in .env to
+      # publish on another port; the container listens on the same port.
+      - "127.0.0.1:${VUCKUP_SERVER_PORT:-8080}:${VUCKUP_SERVER_PORT:-8080}"
+    environment:
+      # Inside the container the server must not bind to loopback.
+      VUCKUP_SERVER_HOST: 0.0.0.0
+      VUCKUP_SERVER_PORT: ${VUCKUP_SERVER_PORT:-8080}
+      VUCKUP_API_TOKEN: ${VUCKUP_API_TOKEN:-}
+      VUCKUP_ADMIN_PASSWORD: ${VUCKUP_ADMIN_PASSWORD:-}
+      VUCKUP_SECRET_BACKEND: ${VUCKUP_SECRET_BACKEND:-file}
+      VUCKUP_ENCRYPTION_TOKEN: ${VUCKUP_ENCRYPTION_TOKEN:-}
+      VUCKUP_VERSION_KEEP: ${VUCKUP_VERSION_KEEP:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      # Metadata, secret-store key, and encrypted fallback secrets.
+      - vuckup-data:/data
+      # Backup artifacts. Use a bind mount if you want them visible on the host:
+      #   - ./backups:/backups
+      - vuckup-backups:/backups
+
+volumes:
+  vuckup-data:
+  vuckup-backups:

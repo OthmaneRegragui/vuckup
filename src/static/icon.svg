@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="vuckup">
+  <defs>
+    <linearGradient id="vuckup-tile" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#vuckup-tile)"/>
+  <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 9v17.5"/>
+    <path d="M24 19 32 27l8-8"/>
+    <ellipse cx="32" cy="42" rx="15.5" ry="5.2"/>
+    <path d="M16.5 42v7C16.5 52.17 23.44 54.5 32 54.5s15.5-2.33 15.5-5.5v-7"/>
+  </g>
+</svg>

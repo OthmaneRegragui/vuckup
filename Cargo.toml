@@ -1,0 +1,89 @@
+[package]
+name = "vuckup"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Versioned SQL database backup system with a CLI, HTTP API, web UI, and Keystone bot uploads"
+license = "Apache-2.0"
+repository = "https://github.com/OthmaneRegragui/vuckup"
+homepage = "https://github.com/OthmaneRegragui/vuckup"
+readme = "README.md"
+
+[[bin]]
+name = "vuckup"
+path = "src/main.rs"
+
+[lib]
+name = "vuckup"
+path = "src/lib.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+
+# Web framework
+axum = { version = "0.7", features = ["multipart", "macros"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace", "set-header", "limit"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
+rpassword = "7"
+
+# Time / ids
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Errors / logging
+thiserror = "1"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Metadata store + SQLite engine
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+
+# Hashing / checksums
+blake3 = "1"
+
+# Secrets at rest (fallback when no OS keyring is reachable)
+aes-gcm = "0.10"
+base64 = "0.22"
+rand = "0.8"
+
+# HTTP client for Keystone bot API
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "stream", "rustls-tls"] }
+mime_guess = "2"
+
+# Tool discovery
+which = "7"
+
+# Linux keyring backend (Secret Service over D-Bus). Feature flags are
+# target-scoped so macOS/Windows use their native stores.
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.4", features = ["util"] }
+http-body-util = "0.1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 16
+strip = true

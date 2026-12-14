@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="source">
+  <div class="shell">
+    <!-- widget:sidebar -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="source-page-title">Add source</h1>
+          <p>Register a PostgreSQL, MySQL/MariaDB, or SQLite database.</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn" href="/sources">Back to sources</a>
+          <!-- widget:account -->
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="card narrow">
+          <form id="source-form" class="form card-body">
+            <div class="form-section">
+              <span class="section-title">Connection</span>
+              <div class="grid2">
+                <label>Name
+                  <input id="f-name" required maxlength="100" placeholder="prod-postgres">
+                </label>
+                <label>Engine
+                  <select id="f-engine">
+                    <option value="postgres">PostgreSQL</option>
+                    <option value="mysql">MySQL / MariaDB</option>
+                    <option value="sqlite">SQLite</option>
+                  </select>
+                </label>
+              </div>
+              <div class="grid2" id="network-fields">
+                <label>Host
+                  <input id="f-host" placeholder="localhost">
+                </label>
+                <label>Port
+                  <input id="f-port" type="number" min="1" max="65535" placeholder="default">
+                </label>
+              </div>
+              <label><span id="database-label">Database</span>
+                <input id="f-database" required placeholder="appdb">
+              </label>
+              <div class="grid2" id="auth-fields">
+                <label>Username
+                  <input id="f-username" placeholder="postgres">
+                </label>
+                <label>Password
+                  <input id="f-password" type="password" autocomplete="new-password" placeholder="stored in the secret store">
+                </label>
+              </div>
+              <div class="grid2" id="pg-fields">
+                <label>SSL mode
+                  <select id="f-sslmode">
+                    <option value="">default</option>
+                    <option>disable</option>
+                    <option>allow</option>
+                    <option>prefer</option>
+                    <option>require</option>
+                    <option>verify-ca</option>
+                    <option>verify-full</option>
+                  </select>
+                </label>
+                <label class="check"><input id="f-globals" type="checkbox"> Export PostgreSQL roles</label>
+              </div>
+              <label id="mysql-fields" hidden>MySQL TLS
+                <select id="f-mysql-tls">
+                  <option value="">prefer — encrypt, do not verify</option>
+                  <option value="verify">verify certificate</option>
+                  <option value="disable">disable</option>
+                </select>
+              </label>
+              <p class="hint" id="mysql-tls-hint" hidden>Self-signed certificates are common on local and Docker MySQL servers, so the default encrypts the connection without validating the certificate. Choose <strong>verify</strong> when the server has a certificate your client can trust.</p>
+            </div>
+
+            <div class="form-section">
+              <span class="section-title">Storage</span>
+              <label>Backup folder
+                <input id="f-backup-dir" placeholder="./database1">
+              </label>
+              <p class="hint">Relative paths are created under the backup root (for example <code>./database1</code>) and name the folder inside the Keystone bucket. Absolute paths are used as-is locally. Leave blank for a folder named after the source.</p>
+            </div>
+
+            <div class="form-section">
+              <span class="section-title">Automatic backups</span>
+              <label class="check"><input id="f-schedule-enabled" type="checkbox"> Run backups automatically</label>
+              <div id="schedule-fields" class="stack" hidden>
+                <div class="grid2">
+                  <label>Frequency
+                    <select id="f-schedule-frequency">
+                      <option value="daily">Every day</option>
+                      <option value="weekly">Every week</option>
+                      <option value="monthly">Every month</option>
+                    </select>
+                  </label>
+                  <label id="schedule-weekday-label">Day of week
+                    <select id="f-schedule-weekday">
+                      <option value="1">Monday</option>
+                      <option value="2">Tuesday</option>
+                      <option value="3">Wednesday</option>
+                      <option value="4">Thursday</option>
+                      <option value="5">Friday</option>
+                      <option value="6">Saturday</option>
+                      <option value="7">Sunday</option>
+                    </select>
+                  </label>
+                  <label id="schedule-day-label" hidden>Day of month
+                    <select id="f-schedule-day"></select>
+                  </label>
+                </div>
+                <div class="grid2">
+                  <label>Time
+                    <input id="f-schedule-time" type="time" value="03:00">
+                  </label>
+                  <label>Time zone
+                    <select id="f-schedule-tz"></select>
+                  </label>
+                </div>
+                <p class="hint">The next run is <strong id="schedule-next">computed when you save</strong>. Months without the chosen day run on their last day.</p>
+              </div>
+              <p class="hint">Scheduled backups only run while the vuckup server is running; they upload to Keystone like manual backups.</p>
+            </div>
+
+            <div class="form-section">
+              <span class="section-title">Keystone upload</span>
+              <p class="hint" id="keystone-none" hidden>No Keystone server is configured yet. Add one in <a href="/settings">Settings</a> to enable uploads.</p>
+              <label>Upload server
+                <select id="f-keystone-target">
+                  <option value="">Deployment default</option>
+                </select>
+              </label>
+              <p class="hint">Servers and bot keys are managed in <a href="/settings">Settings</a>. Uploads use the <a href="https://github.com/OthmaneRegragui/Keystone" target="_blank" rel="noreferrer">Keystone</a> bot API; leave on the deployment default to use whichever server is marked default.</p>
+              <label>Bucket
+                <select id="f-keystone-bucket">
+                  <option value="">Select a bucket…</option>
+                </select>
+              </label>
+              <p class="hint" id="keystone-bucket-hint">Buckets this bot key can upload to. Versions land in <code>&lt;bucket&gt;/&lt;backup folder&gt;/&lt;version&gt;</code>.</p>
+              <div id="legacy-keystone" hidden>
+                <label class="check"><input id="f-k-clear" type="checkbox"> Remove the custom target saved on this source</label>
+                <p class="hint">This source still has a custom inline target from an older version. Selecting a saved server above replaces it.</p>
+              </div>
+            </div>
+
+            <p id="form-error" class="error" hidden></p>
+            <div class="form-actions">
+              <a class="btn" href="/sources">Cancel</a>
+              <span class="grow"></span>
+              <button type="submit" class="btn primary" id="source-submit">Save source</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- widget:footer -->
+</body>
+</html>

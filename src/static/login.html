@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="login">
+  <main class="login-shell">
+    <section class="login-card">
+      <div class="login-brand">
+        <img class="brand-mark" src="/static/icon.svg" alt="" width="30" height="30">
+        <div>
+          <h1>Sign in to vuckup</h1>
+          <p class="muted">Versioned SQL backups</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="form">
+        <label id="password-row">Admin password
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="VUCKUP_ADMIN_PASSWORD">
+        </label>
+        <label id="token-row" hidden>API token
+          <input id="login-token" type="password" autocomplete="off" placeholder="VUCKUP_API_TOKEN">
+        </label>
+        <p id="login-hint" class="hint"></p>
+        <p id="login-error" class="error" hidden></p>
+        <button type="submit" class="btn primary block" id="login-submit">Sign in</button>
+        <button type="button" class="btn ghost block" id="login-alt" hidden>Use an API token instead</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- widget:footer -->
+</body>
+</html>

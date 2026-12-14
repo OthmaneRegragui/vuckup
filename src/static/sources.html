@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="sources">
+  <div class="shell">
+    <!-- widget:sidebar -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Sources</h1>
+          <p id="source-count">Loading…</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn primary" href="/sources/new">Add source</a>
+          <!-- widget:account -->
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="card">
+          <header class="card-head" id="sources-toolbar" hidden>
+            <div class="filter-bar" role="search">
+              <label class="search-field">
+                <span class="visually-hidden">Search sources</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="sources-search" type="search" placeholder="Search name, database, folder…" autocomplete="off">
+              </label>
+              <select id="sources-engine" aria-label="Filter by engine">
+                <option value="">All engines</option>
+                <option value="postgres">PostgreSQL</option>
+                <option value="mysql">MySQL / MariaDB</option>
+                <option value="sqlite">SQLite</option>
+              </select>
+              <select id="sources-schedule" aria-label="Filter by schedule">
+                <option value="">All schedules</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="manual">Manual only</option>
+              </select>
+              <select id="sources-uploads" aria-label="Filter by uploads">
+                <option value="">All uploads</option>
+                <option value="yes">Uploads on</option>
+                <option value="no">No uploads</option>
+              </select>
+              <button class="btn ghost sm" id="sources-clear" type="button" hidden>Clear filters</button>
+            </div>
+          </header>
+          <div class="table-scroll" id="sources-table-wrap">
+            <table class="sources-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Backup folder</th>
+                  <th>Schedule</th>
+                  <th>Keystone</th>
+                  <th>Versions</th>
+                  <th>Last backup</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sources-body">
+                <tr><td colspan="7" class="muted">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="sources-none" class="empty" hidden>
+            <strong>No matching sources</strong>
+            <span>Try a different search, or clear the filters.</span>
+            <button class="btn sm" id="sources-none-clear" type="button">Clear filters</button>
+          </div>
+          <div id="empty" class="empty" hidden>
+            <strong>No sources yet</strong>
+            <span>Register a PostgreSQL, MySQL/MariaDB, or SQLite database to start backing it up.</span>
+            <a class="btn primary" href="/sources/new">Add your first source</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- widget:footer -->
+</body>
+</html>

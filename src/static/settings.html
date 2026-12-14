@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="settings">
+  <div class="shell">
+    <!-- widget:sidebar -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Settings</h1>
+          <p>Deployment-wide upload servers and access</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn primary" id="target-add">Add Keystone server</button>
+          <!-- widget:account -->
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="card">
+          <header class="card-head">
+            <h2>Keystone servers</h2>
+            <span class="muted small" id="target-count">Loading…</span>
+          </header>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Base URL</th>
+                  <th>Bot key</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="targets-body">
+                <tr><td colspan="4" class="muted">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="targets-empty" class="empty" hidden>
+            <strong>No Keystone servers</strong>
+            <span>Add the Keystone servers your sources upload to. Each source then picks its own bucket and backup folder.</span>
+            <button class="btn primary" id="target-add-empty">Add Keystone server</button>
+          </div>
+          <div class="card-foot">
+            <p class="hint">Uploads use the <a href="https://github.com/OthmaneRegragui/Keystone" target="_blank" rel="noreferrer">Keystone</a> bot API. Bot keys stay in the secret store; each source picks its own bucket and backup folder.</p>
+          </div>
+        </section>
+
+        <section class="card narrow" id="target-editor" hidden>
+          <header class="card-head">
+            <h2 id="target-editor-title">Add Keystone server</h2>
+            <button type="button" class="btn sm ghost" id="target-cancel">Cancel</button>
+          </header>
+          <form id="target-form" class="form card-body">
+            <div class="grid2">
+              <label>Name
+                <input id="t-name" required maxlength="100" placeholder="Production Keystone">
+              </label>
+              <label>Base URL
+                <input id="t-base-url" required placeholder="https://keystone.example.com">
+              </label>
+            </div>
+            <p class="hint">Inside Docker, <code>localhost</code> is the vuckup container. Use <code>host.docker.internal</code> to reach Keystone running on the host, or the Keystone service name on a shared network.</p>
+            <label>Bot API key
+              <input id="t-bot-key" type="password" autocomplete="new-password" placeholder="leave blank to keep">
+            </label>
+            <p class="hint">The bot key is stored in the secret store, never in the metadata database. Each source chooses its own bucket and backup folder.</p>
+            <label class="check"><input id="t-manifest" type="checkbox" checked> Upload manifest.json</label>
+            <label class="check"><input id="t-default" type="checkbox"> Make this the deployment default</label>
+            <p id="target-error" class="error" hidden></p>
+            <div class="form-actions">
+              <button type="button" class="btn" id="target-test">Test connection</button>
+              <span class="grow"></span>
+              <button type="submit" class="btn primary" id="target-submit">Save server</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card narrow">
+          <header class="card-head"><h2>Access</h2></header>
+          <div class="card-body">
+            <div class="grid2">
+              <div>
+                <div class="stat-label">Password login</div>
+                <div id="auth-login" class="cell-title">—</div>
+                <p class="hint" id="auth-login-hint">Set <code>VUCKUP_ADMIN_PASSWORD</code> in the environment to enable the login page.</p>
+              </div>
+              <div>
+                <div class="stat-label">API token</div>
+                <div id="auth-token" class="cell-title">—</div>
+                <p class="hint" id="auth-token-hint">Set <code>VUCKUP_API_TOKEN</code> for CLI and API clients using <code>Authorization: Bearer</code>.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- widget:footer -->
+</body>
+</html>

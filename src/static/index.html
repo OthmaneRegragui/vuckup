@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="overview">
+  <div class="shell">
+    <!-- widget:sidebar -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Overview</h1>
+          <p>Backup health at a glance</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn" href="/sources/new">Add source</a>
+          <button class="btn primary" id="backup-all">Back up all</button>
+          <!-- widget:account -->
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="stat-grid" aria-label="Summary">
+          <article class="stat-card">
+            <span class="stat-label">Sources</span>
+            <strong class="stat-value" id="stat-sources">—</strong>
+            <span class="stat-meta">configured databases</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Versions</span>
+            <strong class="stat-value" id="stat-versions">—</strong>
+            <span class="stat-meta">kept locally</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Stored</span>
+            <strong class="stat-value" id="stat-bytes">—</strong>
+            <span class="stat-meta">backup artifacts</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Keystone</span>
+            <strong class="stat-value" id="stat-targets">—</strong>
+            <span class="stat-meta">upload servers</span>
+          </article>
+        </section>
+
+        <section class="card">
+          <header class="card-head">
+            <h2>Recent versions</h2>
+            <a class="btn sm ghost" href="/sources">View sources</a>
+          </header>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Size</th>
+                  <th>Label</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="recent">
+                <tr><td colspan="5" class="muted">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- widget:footer -->
+</body>
+</html>

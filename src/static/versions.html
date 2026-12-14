@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <!-- widget:head -->
+<body data-page="versions">
+  <div class="shell">
+    <!-- widget:sidebar -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>Versions</h1>
+          <p id="versions-subtitle">Loading…</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn" href="/sources">Back to sources</a>
+          <button class="btn primary" id="versions-backup">Back up now</button>
+          <!-- widget:account -->
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="card">
+          <header class="card-head">
+            <h2>Stored versions</h2>
+            <div class="row-actions">
+              <button class="btn sm" id="versions-test">Test database</button>
+              <button class="btn sm" id="versions-test-keystone">Test Keystone</button>
+              <button class="btn sm danger" id="versions-prune">Prune…</button>
+            </div>
+          </header>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Created</th>
+                  <th>Version</th>
+                  <th>Status</th>
+                  <th>Size</th>
+                  <th>Remote</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="versions-body">
+                <tr><td colspan="6" class="muted">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="manifest-panel" class="card" hidden>
+          <header class="card-head">
+            <h2>Version manifest</h2>
+            <button type="button" class="btn sm ghost" id="manifest-close">Close</button>
+          </header>
+          <div class="card-body">
+            <div id="manifest-actions" class="row-actions"></div>
+          </div>
+          <pre id="manifest-json" class="json"></pre>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- widget:footer -->
+</body>
+</html>
