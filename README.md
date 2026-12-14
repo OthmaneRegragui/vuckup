@@ -82,7 +82,7 @@ docker compose up -d --build
 docker compose logs -f vuckup
 ```
 
-The UI is then at <http://127.0.0.1:8080> and asks for the admin password. Set `VUCKUP_SERVER_PORT` in `.env` to publish a different port; Compose maps and configures the container with the same value. Configure Keystone servers in **Settings** (or per source) — no Keystone environment variables are needed. Manage sources through the running container so it shares the same metadata and secret store:
+The UI is then at <http://127.0.0.1:8080> — or `http://<this-host-ip>:8080` from another machine — and asks for the admin password. Docker publishes the port on every host interface; set `VUCKUP_PUBLISH_HOST=127.0.0.1` in `.env` to keep it on this host only. Set `VUCKUP_SERVER_PORT` to publish a different port; Compose maps and configures the container with the same value. Configure Keystone servers in **Settings** (or per source) — no Keystone environment variables are needed. Manage sources through the running container so it shares the same metadata and secret store:
 
 ```bash
 docker compose exec vuckup vuckup source add \
@@ -99,13 +99,15 @@ The container defaults to `VUCKUP_SECRET_BACKEND=file` because there is no sessi
 ```bash
 docker build -t vuckup .
 docker run -d --name vuckup \
-  -p 127.0.0.1:8080:8080 \
+  -p 8080:8080 \
   -e VUCKUP_API_TOKEN=change-me \
   -v vuckup-data:/data \
   -v vuckup-backups:/backups \
   --stop-timeout 60 \
   vuckup
 ```
+
+`-p 8080:8080` publishes on every host interface; use `-p 127.0.0.1:8080:8080` to keep the UI local to the host.
 
 The entrypoint is the binary, so one-off commands work the same way:
 
@@ -139,6 +141,27 @@ Use that name wherever you would use `localhost` outside Docker:
 When a dump cannot connect to a loopback host from inside a container, vuckup says so and points at `host.docker.internal` instead of only repeating the client error.
 
 MySQL and MariaDB servers started from the official images present a self-signed certificate. The default `--mysql-tls prefer` keeps those connections encrypted without certificate validation; pick `verify` only when the client can trust the server's certificate.
+
+### Reaching the UI from another machine
+
+`vuckup serve` binds `0.0.0.0` (every interface) and Compose publishes the port on every host interface, so `http://<host-ip>:<port>` works from another machine when:
+
+1. the process listens on `0.0.0.0`, not loopback:
+
+   ```bash
+   sudo ss -ltn '( sport = :9500 )'      # want 0.0.0.0:9500
+   ```
+
+2. Docker publishes the port on `0.0.0.0`; a `127.0.0.1:` entry means only the host can connect:
+
+   ```bash
+   docker compose port vuckup 9500       # want 0.0.0.0:9500
+   ```
+
+   Set `VUCKUP_PUBLISH_HOST=0.0.0.0` in `.env` (the default) and recreate the container with `docker compose up -d`.
+3. the host firewall allows the port — `sudo ufw allow 9500/tcp`, `sudo firewall-cmd --add-port=9500/tcp --permanent && sudo firewall-cmd --reload`, or the cloud provider's security group equivalent.
+
+Set `VUCKUP_ADMIN_PASSWORD` or `VUCKUP_API_TOKEN` before opening the port: anything that can reach it can otherwise drive the API.
 
 ### Keeping backups on the host
 
@@ -454,7 +477,7 @@ Runtime configuration is environment-driven (there is no config file); values ar
 
 ## Security notes
 
-- `vuckup serve` binds every interface (`0.0.0.0`) by default. Set `VUCKUP_ADMIN_PASSWORD` or `VUCKUP_API_TOKEN`, or pass `--host 127.0.0.1` to keep it local.
+- `vuckup serve` binds every interface (`0.0.0.0`) by default, and Compose publishes the port on every host interface. Set `VUCKUP_ADMIN_PASSWORD` or `VUCKUP_API_TOKEN`, or restrict access with `--host 127.0.0.1` / `VUCKUP_PUBLISH_HOST=127.0.0.1`.
 - Passwords are passed to native tools through the environment, not argv, so they are not visible in `ps` output.
 - The API never returns stored passwords or bot keys — only `has_password` / `has_bot_key` flags.
 - Keystone bot keys need only bucket/file/folder permissions; do not reuse a personal API key.

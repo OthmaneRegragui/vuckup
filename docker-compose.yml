@@ -16,9 +16,11 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      # Keep the API on the host loopback. Set VUCKUP_SERVER_PORT in .env to
-      # publish on another port; the container listens on the same port.
-      - "127.0.0.1:${VUCKUP_SERVER_PORT:-8080}:${VUCKUP_SERVER_PORT:-8080}"
+      # Published on every host interface so another machine can open the UI.
+      # Set VUCKUP_PUBLISH_HOST=127.0.0.1 in .env to keep it on this host only.
+      # VUCKUP_SERVER_PORT changes the port on both sides; the container listens
+      # on the same port.
+      - "${VUCKUP_PUBLISH_HOST:-0.0.0.0}:${VUCKUP_SERVER_PORT:-8080}:${VUCKUP_SERVER_PORT:-8080}"
     environment:
       # Inside the container the server must not bind to loopback.
       VUCKUP_SERVER_HOST: 0.0.0.0
