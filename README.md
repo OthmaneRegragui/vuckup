@@ -61,7 +61,28 @@ cargo build --release
 # binary at target/release/vuckup
 ```
 
-Run the test suite with `cargo test`. Tests that need PostgreSQL/MySQL only assert the generated command lines; SQLite tests exercise real dumps and snapshots.
+Run the test suite with `cargo test`. Unit tests cover command construction, restore streaming/error handling, and SQLite; the PostgreSQL/MySQL integration tests run when their connection env vars are set (see `tests/database_integration.rs`).
+
+To run the real database tests against Docker on custom ports:
+
+```bash
+docker run -d --name vuckup-test-pg \
+  -e POSTGRES_USER=testuser -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=testdb \
+  -p 5433:5432 postgres:16-alpine
+docker run -d --name vuckup-test-mysql \
+  -e MYSQL_ROOT_PASSWORD=rootpass -e MYSQL_ROOT_HOST=% \
+  -p 3307:3306 mysql:8.4
+
+VUCKUP_TEST_PG_HOST=127.0.0.1 VUCKUP_TEST_PG_PORT=5433 \
+VUCKUP_TEST_PG_USER=testuser VUCKUP_TEST_PG_PASSWORD=testpass \
+VUCKUP_TEST_MYSQL_HOST=127.0.0.1 VUCKUP_TEST_MYSQL_PORT=3307 \
+VUCKUP_TEST_MYSQL_USER=root VUCKUP_TEST_MYSQL_PASSWORD=rootpass \
+cargo test --test database_integration -- --nocapture
+
+docker rm -f vuckup-test-pg vuckup-test-mysql
+```
+
+The test process needs `psql`/`pg_dump` and `mysql`/`mysqldump` on `PATH`; install the client packages or run the test binary in the vuckup image.
 
 ## Docker
 
@@ -273,12 +294,12 @@ Rules are wall-clock times in the chosen IANA time zone, so a nightly 03:00 back
 ./vuckup restore <version-id> --target appdb_restore --yes
 ```
 
-- PostgreSQL: streams `postgres.sql` through `psql --set=ON_ERROR_STOP=1`.
-- MySQL: streams `mysql.sql` through `mysql`.
+- PostgreSQL: streams `postgres.sql` through `psql --no-psqlrc --set=ON_ERROR_STOP=1`; `COPY ... FROM stdin` data blocks and sequences are replayed. Host, port, and username default to the backup manifest (so custom Docker ports such as 5433 work) and can be overridden with `--host`, `--port`, `--username`, and `--sslmode`; `--target` also accepts a libpq URI or conninfo string.
+- MySQL: streams `mysql.sql` through `mysql`, applying the source host/port/username with the same overrides. Source-database `USE`/`CREATE DATABASE` statements are stripped so `--target` selects the destination database.
 - SQLite: `snapshot.sqlite` is copied byte-for-byte to the target path; `sqlite.sql` is replayed through `sqlite3`.
 - `--artifact <name>` picks a specific artifact; otherwise the engine's primary dump is used.
-- `--target-password` sets `PGPASSWORD`/`MYSQL_PWD` for the restore client.
-- Restore is refused unless `--yes` is passed.
+- `--target-password` sets `PGPASSWORD`/`MYSQL_PWD` for the restore client; if omitted, an existing `PGPASSWORD`/`MYSQL_PWD` wins, then the source's stored password, then native auth.
+- Restore is refused unless `--yes` is passed. A non-zero client exit code fails the restore and reports stderr.
 
 ### Prune
 

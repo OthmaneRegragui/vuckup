@@ -220,14 +220,30 @@ pub struct PruneArgs {
 #[derive(Debug, Args)]
 pub struct RestoreArgs {
     pub version: String,
-    #[arg(long)]
+    /// Target database name (or a PostgreSQL connection URI / libpq conninfo
+    /// string). Defaults to connecting to the server recorded in the backup
+    /// manifest unless --host/--port/--username or PG*/MYSQL_* env vars override.
+    #[arg(long, aliases = ["database", "dbname", "target-db"])]
     pub target: String,
+    /// Target database server hostname or Docker service name.
+    #[arg(long, aliases = ["target-host", "db-host"])]
+    pub host: Option<String>,
+    /// Target database server port (for example 5433).
+    #[arg(long, aliases = ["target-port", "db-port"])]
+    pub port: Option<u16>,
+    /// Target database username.
+    #[arg(long, aliases = ["target-username", "user", "target-user"])]
+    pub username: Option<String>,
+    /// PostgreSQL sslmode for the restore connection.
+    #[arg(long, aliases = ["target-sslmode"])]
+    pub sslmode: Option<String>,
     /// Override the engine recorded in the version manifest.
     #[arg(long, value_enum)]
     pub engine: Option<EngineKind>,
     #[arg(long)]
     pub artifact: Option<String>,
-    /// Target database password (otherwise PGPASSWORD/MYSQL_PWD or native auth).
+    /// Target database password (otherwise PGPASSWORD/MYSQL_PWD, the source's
+    /// stored password, or native auth).
     #[arg(long)]
     pub target_password: Option<String>,
     /// Confirm the destructive restore.

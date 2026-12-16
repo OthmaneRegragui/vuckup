@@ -1,6 +1,6 @@
 [package]
 name = "vuckup"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.75"
 description = "Versioned SQL database backup system with a CLI, HTTP API, web UI, and Keystone bot uploads"

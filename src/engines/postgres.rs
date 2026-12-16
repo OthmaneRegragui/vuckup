@@ -1,3 +1,5 @@
+use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use tokio::process::Command;
@@ -9,12 +11,148 @@ use crate::models::Source;
 pub async fn dump(ctx: &DumpContext<'_>) -> AppResult<DumpOutput> {
     let plans = dump_plans(ctx.source, ctx.secret);
     let mut output = execute_plans(ctx.out_dir, plans).await?;
+    for artifact in &output.artifacts {
+        if artifact.name.ends_with(".sql") {
+            sanitize_plain_dump(&artifact.path).await?;
+        }
+    }
     if let Some(version) = tool_version("pg_dump").await {
         if !output.tools.iter().any(|t| t.starts_with("pg_dump")) {
             output.tools.push(version);
         }
     }
     Ok(output)
+}
+
+/// Remove psql-only/version-specific preamble and footer commands from a
+/// `pg_dump` plain SQL file so it restores with both the target server's
+/// client tools and older PostgreSQL servers. COPY data is streamed verbatim:
+/// only top-level header/footer lines are filtered.
+async fn sanitize_plain_dump(path: &Path) -> AppResult<()> {
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || -> AppResult<()> {
+        let file_name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| AppError::Internal("dump artifact has no file name".into()))?;
+        let temp_path: PathBuf = path.with_file_name(format!("{file_name}.tmp"));
+
+        let write_result = (|| -> std::io::Result<()> {
+            let source = std::fs::File::open(&path)?;
+            let mut reader = BufReader::new(source);
+            let destination = std::fs::File::create(&temp_path)?;
+            let mut writer = BufWriter::new(destination);
+            let mut filter = PlainSqlFilter::new();
+            let mut line = Vec::new();
+            loop {
+                line.clear();
+                let read = reader.read_until(b'\n', &mut line)?;
+                if read == 0 {
+                    break;
+                }
+                if filter.keep_line(&line) {
+                    writer.write_all(&line)?;
+                }
+            }
+            writer.flush()?;
+            Ok(())
+        })();
+
+        if let Err(err) = write_result {
+            let _ = std::fs::remove_file(&temp_path);
+            return Err(AppError::from(err));
+        }
+
+        if let Err(err) = std::fs::rename(&temp_path, &path) {
+            // Windows does not replace an existing destination on rename.
+            if path.exists() {
+                std::fs::remove_file(&path)?;
+                std::fs::rename(&temp_path, &path)?;
+            } else {
+                let _ = std::fs::remove_file(&temp_path);
+                return Err(AppError::from(err));
+            }
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("dump normalisation task failed: {e}")))?
+}
+
+/// Streaming filter for plain-SQL PostgreSQL dumps.
+///
+/// PostgreSQL 17's pg_dump emits `SET transaction_timeout = 0`, a GUC that
+/// newer clients send even when the target server is older (for example
+/// PostgreSQL 16). It also emits `\restrict` / `\unrestrict` psql meta-commands
+/// that older psql clients do not understand. Drop those preamble/footer lines
+/// while streaming the dump, but never touch COPY data.
+pub(crate) struct PlainSqlFilter {
+    in_copy: bool,
+}
+
+impl PlainSqlFilter {
+    pub(crate) fn new() -> Self {
+        Self { in_copy: false }
+    }
+
+    pub(crate) fn keep_line(&mut self, line: &[u8]) -> bool {
+        let trimmed = trim_line(line);
+
+        if self.in_copy {
+            if trimmed == b"\\." {
+                self.in_copy = false;
+            }
+            return true;
+        }
+
+        if is_copy_from_stdin(trimmed) {
+            self.in_copy = true;
+            return true;
+        }
+
+        if is_meta_restrict_command(trimmed) || is_pg17_transaction_timeout(trimmed) {
+            return false;
+        }
+        true
+    }
+}
+
+fn trim_line(line: &[u8]) -> &[u8] {
+    let mut line = line.strip_suffix(b"\n").unwrap_or(line);
+    line = line.strip_suffix(b"\r").unwrap_or(line);
+    line
+}
+
+fn is_meta_restrict_command(line: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(line) else {
+        return false;
+    };
+    let text = text.trim_start();
+    text == "\\restrict"
+        || text.starts_with("\\restrict ")
+        || text.starts_with("\\restrict\t")
+        || text == "\\unrestrict"
+        || text.starts_with("\\unrestrict ")
+        || text.starts_with("\\unrestrict\t")
+}
+
+fn is_pg17_transaction_timeout(line: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(line) else {
+        return false;
+    };
+    let text = text.trim().to_ascii_lowercase();
+    if !text.starts_with("set transaction_timeout") {
+        return false;
+    }
+    text.contains('=') && text.ends_with(';')
+}
+
+fn is_copy_from_stdin(line: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(line) else {
+        return false;
+    };
+    let text = text.trim().to_ascii_lowercase();
+    text.starts_with("copy ") && text.ends_with("from stdin;")
 }
 
 /// Build the `pg_dump` (and optional `pg_dumpall`) invocations.
@@ -188,6 +326,28 @@ mod tests {
             .env
             .iter()
             .any(|(k, v)| k == "PGHOST" && v == "db.internal"));
+    }
+
+    #[test]
+    fn plan_dumps_schema_and_data_on_a_custom_docker_port() {
+        let mut src = source();
+        src.host = Some("postgres-service".into());
+        src.port = Some(5433);
+        let plans = dump_plans(&src, "pw");
+        let plan = &plans[0];
+        assert!(!plan
+            .args
+            .iter()
+            .any(|a| a == "--schema-only" || a == "--data-only"));
+        assert!(!plan
+            .args
+            .iter()
+            .any(|a| a.starts_with("--exclude-table-data")));
+        assert!(plan
+            .env
+            .iter()
+            .any(|(k, v)| k == "PGHOST" && v == "postgres-service"));
+        assert!(plan.env.iter().any(|(k, v)| k == "PGPORT" && v == "5433"));
     }
 
     #[test]
